@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Warek;
 use App\Http\Controllers\Controller;
 use App\Models\KonselingDosen;
 use Illuminate\Http\Request;
+use Carbon\Carbon; // Pastikan Carbon diimport untuk validasi waktu
 
 class KonselingController extends Controller
 {
@@ -26,7 +27,7 @@ class KonselingController extends Controller
             ->whereMonth('updated_at', now()->month)
             ->count();
 
-        // 2. Ambil 5 Aktivitas Terbaru (Gabungan masuk & selesai)
+        // 2. Ambil 5 Aktivitas Terbaru
         $terbaru = KonselingDosen::with('user')
             ->orderBy('updated_at', 'desc')
             ->limit(5)
@@ -41,9 +42,9 @@ class KonselingController extends Controller
     public function index()
     {
         $konseling = KonselingDosen::with('user')
-            ->whereIn('status_konseling', ['Menunggu Verifikasi', 'Dijadwalkan']) // <-- FILTER AKTIF
+            ->whereIn('status_konseling', ['Menunggu Verifikasi', 'Dijadwalkan'])
             ->orderByRaw("FIELD(status_konseling, 'Menunggu Verifikasi', 'Dijadwalkan')")
-            ->orderBy('created_at', 'asc') // Yang lama didahulukan biar cepat diproses
+            ->orderBy('created_at', 'asc')
             ->paginate(10);
 
         return view('warek.konseling.index', compact('konseling'));
@@ -55,8 +56,8 @@ class KonselingController extends Controller
     public function riwayat()
     {
         $konseling = KonselingDosen::with('user')
-            ->whereIn('status_konseling', ['Selesai', 'Ditolak']) // <-- FILTER RIWAYAT
-            ->orderBy('updated_at', 'desc') // Yang baru selesai di atas
+            ->whereIn('status_konseling', ['Selesai', 'Ditolak'])
+            ->orderBy('updated_at', 'desc')
             ->paginate(10);
 
         return view('warek.konseling.riwayat', compact('konseling'));
@@ -73,8 +74,29 @@ class KonselingController extends Controller
         $request->validate([
             'status_konseling' => 'required|string',
             'catatan_warek' => 'required|string|min:5',
-            'jadwal_konseling' => 'nullable|required_if:status_konseling,Dijadwalkan|date',
-            'lokasi_konseling' => 'nullable|required_if:status_konseling,Dijadwalkan|string',
+            'jadwal_konseling' => [
+                'nullable',
+                'required_if:status_konseling,Dijadwalkan',
+                'date',
+                'after_or_equal:today', // Memastikan minimal hari ini
+                function ($attribute, $value, $fail) use ($request) {
+                    if ($request->status_konseling === 'Dijadwalkan' && $value) {
+                        $inputTime = Carbon::parse($value);
+                        // Jika tanggal yang dipilih adalah hari ini, cek apakah jamnya sudah lewat
+                        if ($inputTime->isToday()) {
+                            if ($inputTime->lt(now())) {
+                                $fail('Jika memilih hari ini, waktu atau jam konseling tidak boleh sudah terlewat.');
+                            }
+                        }
+                    }
+                },
+            ],
+            // Lokasi menjadi wajib jika status Dijadwalkan
+            'lokasi_konseling' => 'nullable|required_if:status_konseling,Dijadwalkan|string|max:255',
+        ], [
+            // Pesan error kustom
+            'jadwal_konseling.after_or_equal' => 'Tanggal verifikasi minimal adalah hari ini.',
+            'lokasi_konseling.required_if' => 'Lokasi konseling wajib diisi jika status Dijadwalkan.',
         ]);
 
         $konseling->update([
@@ -84,7 +106,6 @@ class KonselingController extends Controller
             'lokasi_konseling' => $request->lokasi_konseling,
         ]);
 
-        // Redirect cerdas: Kalau statusnya Selesai/Ditolak, arahkan ke Riwayat. Kalau masih proses, ke Index.
         if (in_array($request->status_konseling, ['Selesai', 'Ditolak'])) {
             return redirect()->route('warek.konseling.riwayat')
                 ->with('success', 'Kasus telah diselesaikan dan dipindahkan ke Riwayat.');

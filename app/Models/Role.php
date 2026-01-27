@@ -10,9 +10,16 @@ class Role extends Model
     use HasFactory;
 
     protected $table = 'roles';
-    protected $primaryKey = 'id_role';
-    public $timestamps = false;
+    
+    // PERBAIKAN: Sesuai migration '2025_10_09_195450_create_permission_tables.php'
+    // Primary Key tabel roles bawaan Spatie adalah 'id', bukan 'id_role'
+    protected $primaryKey = 'id'; 
+    
+    // PERBAIKAN: Migration membuat kolom created_at & updated_at, jadi timestamps harus true
+    public $timestamps = true;
 
-    // Izinkan semua kolom untuk diisi
-    protected $guarded = [];
+    protected $fillable = [
+        'name',
+        'guard_name',
+    ];
 }

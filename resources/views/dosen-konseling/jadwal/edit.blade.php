@@ -10,7 +10,6 @@
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 text-gray-900">
                     
-                    {{-- Alert Info Mahasiswa --}}
                     <div class="mb-6 bg-blue-50 border-l-4 border-blue-500 p-4">
                         <div class="flex">
                             <div class="flex-shrink-0">
@@ -21,27 +20,24 @@
                             <div class="ml-3">
                                 <p class="text-sm text-blue-700">
                                     Mengedit jadwal untuk: <strong>{{ $jadwal->konseling->mahasiswa->user->name }}</strong>.
-                                    Pastikan perubahan ini sudah dikomunikasikan.
                                 </p>
                             </div>
                         </div>
                     </div>
 
-                    <form action="{{ route('dosen-konseling.jadwal.update', $jadwal->id_jadwal) }}" method="POST" x-data="{ metode: '{{ old('metode_konseling', $jadwal->metode_konseling) }}' }">
+                    <form action="{{ route('dosen-konseling.jadwal.update', $jadwal->id_jadwal) }}" method="POST">
                         @csrf
                         @method('PUT')
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {{-- Tanggal --}}
                             <div>
                                 <x-input-label for="tanggal_konseling" :value="__('Tanggal Konseling')" />
-                                {{-- Ambil tgl_sesi dari database --}}
                                 <x-text-input id="tanggal_konseling" class="block mt-1 w-full" type="date" name="tanggal_konseling" 
-                                    :value="old('tanggal_konseling', \Carbon\Carbon::parse($jadwal->tgl_sesi)->format('Y-m-d'))" required />
+                                    :value="old('tanggal_konseling', \Carbon\Carbon::parse($jadwal->tgl_sesi)->format('Y-m-d'))" 
+                                    min="{{ date('Y-m-d') }}" required />
                                 <x-input-error :messages="$errors->get('tanggal_konseling')" class="mt-2" />
                             </div>
 
-                            {{-- Waktu Mulai --}}
                             <div>
                                 <x-input-label for="waktu_mulai" :value="__('Waktu Mulai')" />
                                 <x-text-input id="waktu_mulai" class="block mt-1 w-full" type="time" name="waktu_mulai" 
@@ -49,7 +45,6 @@
                                 <x-input-error :messages="$errors->get('waktu_mulai')" class="mt-2" />
                             </div>
 
-                            {{-- Waktu Selesai --}}
                             <div>
                                 <x-input-label for="waktu_selesai" :value="__('Waktu Selesai')" />
                                 <x-text-input id="waktu_selesai" class="block mt-1 w-full" type="time" name="waktu_selesai" 
@@ -57,22 +52,20 @@
                                 <x-input-error :messages="$errors->get('waktu_selesai')" class="mt-2" />
                             </div>
 
-                            {{-- Metode --}}
                             <div>
                                 <x-input-label for="metode_konseling" :value="__('Metode Konseling')" />
-                                <select id="metode_konseling" name="metode_konseling" x-model="metode" class="block mt-1 w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
-                                    <option value="Offline">Offline (Tatap Muka)</option>
-                                    <option value="Online">Online</option>
+                                <select id="metode_konseling" name="metode_konseling" class="block mt-1 w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
+                                    <option value="Offline" {{ old('metode_konseling', $jadwal->metode_konseling) == 'Offline' ? 'selected' : '' }}>Offline (Tatap Muka)</option>
+                                    <option value="Online" {{ old('metode_konseling', $jadwal->metode_konseling) == 'Online' ? 'selected' : '' }}>Online</option>
                                 </select>
                                 <x-input-error :messages="$errors->get('metode_konseling')" class="mt-2" />
                             </div>
                         </div>
 
-                        {{-- Lokasi (Muncul jika Offline) --}}
-                        <div class="mt-6" x-show="metode === 'Offline'" x-transition>
-                            <x-input-label for="lokasi" :value="__('Lokasi/Ruangan (Wajib diisi jika Offline)')" />
+                        <div class="mt-6">
+                            <x-input-label for="lokasi" :value="__('Lokasi / Link Meeting')" />
                             <x-text-input id="lokasi" class="block mt-1 w-full" type="text" name="lokasi" 
-                                :value="old('lokasi', $jadwal->lokasi)" placeholder="Contoh: Ruang Konseling Gedung A" />
+                                :value="old('lokasi', $jadwal->lokasi)" placeholder="Contoh: Ruang Konseling / Link Zoom" required />
                             <x-input-error :messages="$errors->get('lokasi')" class="mt-2" />
                         </div>
 

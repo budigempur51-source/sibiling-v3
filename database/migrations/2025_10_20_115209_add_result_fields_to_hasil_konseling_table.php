@@ -34,8 +34,21 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('hasil_konseling', function (Blueprint $table) {
-            // Hapus kolom jika ada untuk proses rollback
-            $table->dropColumn(['diagnosis', 'prognosis', 'rekomendasi', 'evaluasi']);
+            // [FIX] Cek dulu apakah kolomnya ada sebelum didrop
+            // Ini mencegah error "Can't DROP COLUMN" jika kolom sudah dihapus migrasi lain
+            
+            if (Schema::hasColumn('hasil_konseling', 'diagnosis')) {
+                $table->dropColumn('diagnosis');
+            }
+            if (Schema::hasColumn('hasil_konseling', 'prognosis')) {
+                $table->dropColumn('prognosis');
+            }
+            if (Schema::hasColumn('hasil_konseling', 'rekomendasi')) {
+                $table->dropColumn('rekomendasi');
+            }
+            if (Schema::hasColumn('hasil_konseling', 'evaluasi')) {
+                $table->dropColumn('evaluasi');
+            }
         });
     }
 };

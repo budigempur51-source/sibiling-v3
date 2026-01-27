@@ -94,6 +94,13 @@
                             'btn' => 'bg-red-500 text-white hover:bg-red-600 shadow-md', // Tombol Special
                             'label' => 'Revisi Pengajuan'
                         ],
+                        'Ditolak' => [
+                            'border' => 'border-red-600', 
+                            'bg_badge' => 'bg-red-100 text-red-800', 
+                            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>',
+                            'btn' => 'text-red-600 hover:bg-red-50',
+                            'label' => 'Ditolak'
+                        ],
                         default => [
                             'border' => 'border-indigo-400', 
                             'bg_badge' => 'bg-indigo-100 text-indigo-700', 
@@ -109,20 +116,44 @@
                     <div class="absolute left-0 top-0 bottom-0 w-1.5 {{ $config['border'] }}"></div>
                     
                     <div class="p-6">
-                        {{-- Header Card --}}
-                        <div class="flex justify-between items-start mb-4">
+                        {{-- Header Card (TANGGAL LENGKAP) --}}
+                        <div class="flex justify-between items-start mb-2">
                             <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider {{ $config['bg_badge'] }}">
                                 {{ $config['label'] == 'Lengkapi Data' ? 'Butuh Tindakan' : $config['label'] }}
                             </span>
-                            <span class="text-xs text-gray-400 font-medium">
+                            
+                            {{-- TAMPILAN WAKTU RELATIF (2 MENIT LALU) --}}
+                            <span class="text-xs text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded">
                                 {{ $konseling->tgl_pengajuan->diffForHumans() }}
                             </span>
+                        </div>
+                        
+                        {{-- TAMPILAN TANGGAL & JAM PRESISI --}}
+                        <div class="mb-4 flex items-center gap-1 text-[11px] text-gray-400">
+                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                             {{ $konseling->tgl_pengajuan->translatedFormat('l, d F Y') }}
+                             <span class="mx-1">•</span>
+                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                             {{ $konseling->tgl_pengajuan->format('H:i') }} WIB
                         </div>
 
                         {{-- Content Card --}}
                         <h3 class="text-lg font-bold text-gray-800 mb-2 line-clamp-2 leading-tight group-hover:text-emerald-700 transition-colors">
                             {{ $konseling->deskripsi_masalah ?? $konseling->permasalahan ?? 'Judul Tidak Tersedia' }}
                         </h3>
+
+                        {{-- Alasan Dosen --}}
+                        @if ($konseling->alasan_penolakan)
+                            <div class="mb-4 p-3 bg-red-50 border border-red-100 rounded-lg">
+                                <p class="text-xs font-bold text-red-700 mb-1 flex items-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"></path></svg>
+                                    Catatan Dosen:
+                                </p>
+                                <p class="text-xs text-red-600 italic leading-relaxed">
+                                    "{{ $konseling->alasan_penolakan }}"
+                                </p>
+                            </div>
+                        @endif
 
                         <div class="flex items-center gap-2 mb-6">
                             @if ($konseling->sumber_pengajuan == 'dosen_pa')
@@ -156,7 +187,6 @@
                                     Lihat Detail Perjalanan
                                     <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
                                 </a>
-                                {{-- Icon Status di Kanan Bawah --}}
                                 <div class="text-gray-300 group-hover:text-emerald-200 transition-colors">
                                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         {!! $config['icon'] !!}

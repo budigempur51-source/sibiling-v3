@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('mahasiswa', function (Blueprint $table) {
@@ -20,7 +17,11 @@ return new class extends Migration
             $table->string('angkatan', 4);
             $table->string('smt_masuk')->nullable();
             $table->string('id_kelas')->nullable();
-            $table->integer('stat_mhs')->nullable();
+            
+            // --- [FIX] UBAH JADI STRING AGAR BISA TERIMA 'A', 'C', 'L' ---
+            $table->string('stat_mhs', 5)->nullable()->index(); 
+            // -------------------------------------------------------------
+
             $table->boolean('blocked')->default(0);
             $table->string('id_dosen_wali')->nullable();
             $table->string('id_dosen_pembimbing_1')->nullable();
@@ -43,7 +44,7 @@ return new class extends Migration
             $table->integer('id_jns_tinggal')->nullable();
             $table->integer('id_alat_transport')->nullable();
             $table->string('no_hp')->nullable();
-            $table->string('email')->nullable(); // Aturan unique dihapus untuk menerima data kotor
+            $table->string('email')->nullable(); 
             $table->integer('jlh_sdr_kandung')->nullable();
             $table->string('nm_sekolah_asal')->nullable();
             $table->string('thn_ijazah_asal', 4)->nullable();
@@ -67,12 +68,10 @@ return new class extends Migration
             $table->string('no_seri_ijazah')->nullable();
             $table->string('nm_pt_asal')->nullable();
             $table->string('nm_prodi_asal')->nullable();
+            $table->timestamps(); // Saya tambahkan timestamps standar (created_at, updated_at) biar aman
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('mahasiswa');

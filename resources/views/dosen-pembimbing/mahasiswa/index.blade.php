@@ -99,16 +99,29 @@
                         </thead>
                         <tbody class="bg-white divide-y divide-gray-50">
                             @forelse ($mahasiswaBimbingan as $mhs)
+                                @php
+                                    // [FIX SENIOR ENGINEER] 
+                                    // Mencegah Crash jika Mahasiswa belum punya akun User (User = Null).
+                                    // Kita ambil nama dari tabel mahasiswa (nm_mhs) sebagai fallback.
+                                    $namaMahasiswa = $mhs->user->name ?? $mhs->nm_mhs ?? 'Mahasiswa (No User)';
+                                    $statusUser = $mhs->user ? '' : '(Akun Belum Aktif)';
+                                @endphp
                                 <tr class="hover:bg-emerald-50/30 transition duration-150 group">
                                     <td class="px-6 py-4 whitespace-nowrap">
                                         <div class="flex items-center">
                                             <div class="flex-shrink-0 h-10 w-10">
+                                                {{-- Avatar juga harus aman dari null user --}}
                                                 <img class="h-10 w-10 rounded-full object-cover border-2 border-emerald-100 group-hover:border-emerald-300 transition" 
-                                                     src="https://ui-avatars.com/api/?name={{ urlencode($mhs->user->name) }}&background=2E8B57&color=fff&size=128" 
+                                                     src="https://ui-avatars.com/api/?name={{ urlencode($namaMahasiswa) }}&background=2E8B57&color=fff&size=128" 
                                                      alt="">
                                             </div>
                                             <div class="ml-4">
-                                                <div class="text-sm font-bold text-gray-800">{{ $mhs->user->name }}</div>
+                                                <div class="text-sm font-bold text-gray-800">
+                                                    {{ $namaMahasiswa }}
+                                                    @if(!$mhs->user)
+                                                        <span class="text-red-500 text-[10px] ml-1" title="User akun belum terhubung">*</span>
+                                                    @endif
+                                                </div>
                                                 <div class="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full inline-block mt-1 border border-gray-200">
                                                     {{ $mhs->nim }}
                                                 </div>
@@ -116,7 +129,7 @@
                                         </div>
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap">
-                                        <div class="text-sm text-gray-700 font-medium">{{ $mhs->prodi->nama_prodi ?? '-' }}</div>
+                                        <div class="text-sm text-gray-700 font-medium">{{ $mhs->prodi->nm_prodi ?? '-' }}</div>
                                         <div class="text-xs text-emerald-600 font-medium mt-0.5">Angkatan {{ $mhs->angkatan ?? '-' }}</div>
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap">

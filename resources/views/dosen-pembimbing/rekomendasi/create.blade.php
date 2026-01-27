@@ -43,7 +43,7 @@
                             <img class="h-16 w-16 rounded-full object-cover border-2 border-emerald-200" src="https://ui-avatars.com/api/?name={{ urlencode($mahasiswa->user->name) }}&background=2E8B57&color=fff" alt="">
                             <div>
                                 <h3 class="font-bold text-gray-800 text-lg">{{ $mahasiswa->user->name }}</h3>
-                                <p class="text-sm text-gray-600">NIM: <span class="font-mono font-bold">{{ $mahasiswa->nim }}</span> • Prodi: {{ $mahasiswa->prodi->nama_prodi ?? '-' }}</p>
+                                <p class="text-sm text-gray-600">NIM: <span class="font-mono font-bold">{{ $mahasiswa->nim }}</span> • Prodi: {{ $mahasiswa->prodi->nm_prodi ?? '-' }}</p>
                             </div>
                         </div>
 

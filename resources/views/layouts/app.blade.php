@@ -11,6 +11,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    {{-- Favicon (Agar Profesional) --}}
+    <link rel="icon" href="{{ asset('images/logo-ubbg.png') }}" type="image/png">
 
     {{-- Scripts & Styles --}}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -27,7 +30,8 @@
             font-family: 'Plus Jakarta Sans', sans-serif;
             background-color: var(--cream-bg);
             margin: 0; padding: 0;
-            overflow: hidden; /* Prevent scroll saat loading */
+            /* Default: Overflow hidden sampai loader selesai */
+            overflow: hidden; 
         }
 
         /* PREMIUM LOADER STYLE */
@@ -35,7 +39,22 @@
             position: fixed; inset: 0; z-index: 99999;
             background: #ffffff;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            transition: transform 0.8s cubic-bezier(0.77, 0, 0.175, 1); /* Ease In Out Quart */
+            transition: transform 0.6s cubic-bezier(0.77, 0, 0.175, 1), opacity 0.6s ease; /* Transisi Halus */
+            will-change: transform, opacity;
+        }
+
+        /* State: Active (Muncul) */
+        #app-loader.active {
+            transform: translateY(0);
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* State: Hidden (Hilang ke Atas) */
+        #app-loader.hidden-loader {
+            transform: translateY(-100%);
+            opacity: 1; /* Tetap 1 biar efek curtain-nya kelihatan */
+            pointer-events: none;
         }
 
         .loader-logo-wrapper {
@@ -67,13 +86,9 @@
             animation: fadeUp 0.8s ease-out 0.5s forwards;
         }
 
-        /* Animation States */
-        body.loaded #app-loader {
-            transform: translateY(-100%); /* Curtain Effect */
-        }
-
+        /* Class Body saat sudah loaded (Scroll Enabled) */
         body.loaded {
-            overflow: auto; /* Enable scroll after load */
+            overflow: auto !important;
         }
 
         @keyframes pulse-logo {
@@ -100,13 +115,12 @@
 </head>
 <body class="antialiased h-screen flex overflow-hidden bg-slate-50 selection:bg-emerald-500 selection:text-white">
 
-    {{-- --- PREMIUM LOADER --- --}}
-    <div id="app-loader">
+    {{-- --- PREMIUM LOADER (Default State: Active/Muncul) --- --}}
+    <div id="app-loader" class="active">
         <div class="loader-logo-wrapper">
-            {{-- Pastikan logo ada di public/images/logo-ubbg.png --}}
             <img src="{{ asset('images/logo-ubbg.png') }}" alt="UBBG Logo" class="loader-logo">
         </div>
-        <div class="loader-text">SIBILING v2</div>
+        <div class="loader-text">SIBILING </div>
         <div class="loader-subtext">Sistem Bimbingan Konseling UBBG</div>
         
         {{-- Progress Bar Kecil --}}
@@ -120,7 +134,6 @@
             sidebarOpen: true, 
             mobileOpen: false,
             init() {
-                // Check screen size on load
                 if (window.innerWidth < 1024) { this.sidebarOpen = false; }
             }
          }" 
@@ -135,7 +148,7 @@
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
              @click="mobileOpen = false"
-             class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm z-40 lg:hidden">
+             class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm z-40 lg:hidden" style="display: none;">
         </div>
 
         {{-- SIDEBAR INCLUDE --}}
@@ -183,13 +196,66 @@
         }
     </style>
 
+    {{-- --- JAVASCRIPT LOADER INTELLIGENCE --- --}}
     <script>
-        // Logic Loader - Menunggu semua asset selesai di-load
-        window.addEventListener('load', () => {
-            // Delay sedikit biar user sempat lihat brandingnya (Experience Premium)
-            setTimeout(() => {
-                document.body.classList.add('loaded');
-            }, 800);
+        document.addEventListener("DOMContentLoaded", function() {
+            const loader = document.getElementById('app-loader');
+            const body = document.body;
+
+            // FUNGSI: Hilangkan Loader (Entrance)
+            function hideLoader() {
+                // Delay sedikit agar branding terlihat, lalu angkat tirai
+                setTimeout(() => {
+                    loader.classList.remove('active');
+                    loader.classList.add('hidden-loader');
+                    body.classList.add('loaded');
+                }, 800); // 800ms delay
+            }
+
+            // FUNGSI: Munculkan Loader (Exit/Transition)
+            function showLoader() {
+                loader.classList.remove('hidden-loader');
+                loader.classList.add('active');
+                body.classList.remove('loaded');
+            }
+
+            // 1. INITIAL LOAD (Saat halaman pertama kali dibuka/refresh)
+            hideLoader();
+
+            // 2. TANGANI KLIK LINK (Agar loader muncul saat pindah halaman)
+            document.addEventListener('click', function(e) {
+                const link = e.target.closest('a');
+                
+                // Jika klik link valid
+                if (link && link.href && !link.target && !e.ctrlKey && !e.metaKey) {
+                    const url = new URL(link.href);
+                    
+                    // Cek apakah link internal (satu domain) & bukan anchor (#)
+                    if (url.origin === window.location.origin && url.pathname !== window.location.pathname) {
+                        // Jangan trigger kalau cuma download file atau javascript void
+                        if (!link.hasAttribute('download') && link.href.indexOf('javascript:') !== 0) {
+                            showLoader();
+                        }
+                    }
+                }
+            });
+
+            // 3. TANGANI FORM SUBMIT (Agar loader muncul saat simpan data)
+            document.addEventListener('submit', function(e) {
+                // Cek apakah form punya target '_blank' (kalau iya, jangan loader)
+                if (!e.target.target) {
+                    showLoader();
+                }
+            });
+
+            // 4. FIX BACK BUTTON (bfcache)
+            // Masalah: Saat user tekan 'Back', browser kadang pakai cache lama dimana loader masih 'active'.
+            // Solusi: Kita paksa sembunyikan loader saat halaman diload dari cache.
+            window.addEventListener('pageshow', function(event) {
+                if (event.persisted) { // Jika diload dari cache
+                    hideLoader();
+                }
+            });
         });
     </script>
 </body>

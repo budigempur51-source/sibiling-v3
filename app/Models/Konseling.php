@@ -46,7 +46,9 @@ class Konseling extends Model
     ];
 
     protected $casts = [
-        'tgl_pengajuan' => 'date',
+        // UBAH INI DARI 'date' KE 'datetime' AGAR JAM TIDAK HILANG
+        'tgl_pengajuan' => 'datetime', 
+        
         'aspek_permasalahan' => 'json',
         'jenis_permasalahan' => 'json', 
         'asesmen_k10' => 'json',        
@@ -77,8 +79,7 @@ class Konseling extends Model
     }
 
     /**
-     * Relasi ke Hasil Konseling (FIX ERROR 500)
-     * Menggunakan HasOneThrough: Konseling -> Jadwal -> Hasil
+     * Relasi ke Hasil Konseling
      */
     public function hasilKonseling(): HasOneThrough
     {
@@ -93,8 +94,7 @@ class Konseling extends Model
     }
 
     /**
-     * Relasi ke Survei Kepuasan (NEW FEATURE)
-     * One-to-One: Satu sesi konseling punya satu hasil survei
+     * Relasi ke Survei Kepuasan
      */
     public function surveiKepuasan(): HasOne
     {

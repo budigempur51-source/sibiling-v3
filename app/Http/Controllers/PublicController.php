@@ -39,7 +39,7 @@ class PublicController extends Controller
         // === 2. DATA TENTANG KAMI ===
         $aboutWeb = [
             'judul' => 'Menghubungkan Hati, Menyelesaikan Masalah',
-            'deskripsi' => 'SiBiling (Sistem Bimbingan Konseling) hadir sebagai respons digital terhadap kebutuhan kesehatan mental di lingkungan UBBG. Kami percaya bahwa setiap mahasiswa berhak mendapatkan akses layanan konseling yang privat, mudah, dan profesional tanpa stigma.',
+            'deskripsi' => 'SIBILING (Sistem Bimbingan Konseling) hadir sebagai respons digital terhadap kebutuhan kesehatan mental di lingkungan UBBG. Kami percaya bahwa setiap mahasiswa berhak mendapatkan akses layanan konseling yang privat, mudah, dan profesional tanpa stigma.',
             'visi' => 'Mewujudkan civitas akademika UBBG yang sehat mental, berkarakter, dan prestatif melalui layanan konseling yang terintegrasi.'
         ];
 

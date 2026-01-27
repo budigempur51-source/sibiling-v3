@@ -35,18 +35,35 @@
                         </div>
                         <div class="ml-3">
                             <p class="text-sm text-blue-700">
-                                <strong>Penting:</strong> Setelah mengisi survei ini, Anda akan dapat mengunduh <strong>Surat Bukti/Evaluasi Konseling</strong> sebagai dokumen resmi.
+                                <strong>Penting:</strong> Isian dibatasi <strong>maksimal 500 karakter</strong> per jawaban agar format dokumen bukti konseling tetap rapi saat diunduh.
                             </p>
                         </div>
                     </div>
                 </div>
 
+                {{-- Rating Kepuasan --}}
+                <div>
+                    <label class="block text-gray-800 font-bold mb-2">Seberapa puas Anda dengan layanan ini?</label>
+                    <div class="flex gap-4 flex-wrap">
+                        @for($i=1; $i<=5; $i++)
+                            <label class="flex items-center gap-2 cursor-pointer bg-gray-50 px-4 py-3 rounded-lg border hover:bg-yellow-50 hover:border-yellow-400 transition">
+                                <input type="radio" name="rating_kepuasan" value="{{ $i }}" class="w-4 h-4 text-yellow-500 focus:ring-yellow-500" required>
+                                <span class="text-sm font-bold text-gray-700">{{ $i }} Bintang</span>
+                            </label>
+                        @endfor
+                    </div>
+                    <x-input-error :messages="$errors->get('rating_kepuasan')" class="mt-2" />
+                </div>
+
                 {{-- Pertanyaan 1 --}}
                 <div>
                     <label class="block text-gray-800 font-bold mb-2">
-                        1. Pengetahuan / pemahaman baru apa yang Anda peroleh setelah mengikuti layanan bimbingan konseling?
+                        1. Pengetahuan / pemahaman baru apa yang Anda peroleh?
                     </label>
-                    <textarea name="pemahaman_baru" rows="3" class="w-full rounded-xl border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 transition" placeholder="Ceritakan pemahaman baru yang Anda dapatkan..." required>{{ old('pemahaman_baru') }}</textarea>
+                    <textarea name="pemahaman_baru" rows="3" maxlength="500" 
+                        class="w-full rounded-xl border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 transition" 
+                        placeholder="Jelaskan pemahaman baru Anda..." required>{{ old('pemahaman_baru') }}</textarea>
+                    <div class="text-right text-xs text-gray-400 mt-1">Maks. 500 Karakter</div>
                     <x-input-error :messages="$errors->get('pemahaman_baru')" class="mt-2" />
                 </div>
 
@@ -55,25 +72,34 @@
                     <label class="block text-gray-800 font-bold mb-2">
                         2. Bagaimana perasaan Anda setelah mengikuti layanan bimbingan konseling?
                     </label>
-                    <textarea name="perasaan" rows="3" class="w-full rounded-xl border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 transition" placeholder="Gambarkan perasaan Anda (misal: lebih lega, tenang, dll)..." required>{{ old('perasaan') }}</textarea>
+                    <textarea name="perasaan" rows="3" maxlength="500"
+                        class="w-full rounded-xl border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 transition" 
+                        placeholder="Gambarkan perasaan Anda (misal: lebih lega, tenang)..." required>{{ old('perasaan') }}</textarea>
+                    <div class="text-right text-xs text-gray-400 mt-1">Maks. 500 Karakter</div>
                     <x-input-error :messages="$errors->get('perasaan')" class="mt-2" />
                 </div>
 
                 {{-- Pertanyaan 3 --}}
                 <div>
                     <label class="block text-gray-800 font-bold mb-2">
-                        3. Jelaskan tindakan yang akan Anda lakukan setelah mengikuti layanan bimbingan konseling?
+                        3. Jelaskan tindakan yang akan Anda lakukan setelah ini?
                     </label>
-                    <textarea name="tindakan" rows="3" class="w-full rounded-xl border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 transition" placeholder="Rencana tindakan konkret Anda kedepan..." required>{{ old('tindakan') }}</textarea>
+                    <textarea name="tindakan" rows="3" maxlength="500"
+                        class="w-full rounded-xl border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 transition" 
+                        placeholder="Rencana tindakan konkret Anda kedepan..." required>{{ old('tindakan') }}</textarea>
+                    <div class="text-right text-xs text-gray-400 mt-1">Maks. 500 Karakter</div>
                     <x-input-error :messages="$errors->get('tindakan')" class="mt-2" />
                 </div>
 
                 {{-- Pertanyaan 4 --}}
                 <div>
                     <label class="block text-gray-800 font-bold mb-2">
-                        4. Jelaskan tanggung jawab Anda setelah mengikuti layanan bimbingan konseling?
+                        4. Jelaskan tanggung jawab Anda setelah mengikuti layanan ini?
                     </label>
-                    <textarea name="tanggung_jawab" rows="3" class="w-full rounded-xl border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 transition" placeholder="Komitmen tanggung jawab yang akan Anda ambil..." required>{{ old('tanggung_jawab') }}</textarea>
+                    <textarea name="tanggung_jawab" rows="3" maxlength="500"
+                        class="w-full rounded-xl border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 transition" 
+                        placeholder="Komitmen tanggung jawab yang akan Anda ambil..." required>{{ old('tanggung_jawab') }}</textarea>
+                    <div class="text-right text-xs text-gray-400 mt-1">Maks. 500 Karakter</div>
                     <x-input-error :messages="$errors->get('tanggung_jawab')" class="mt-2" />
                 </div>
 
@@ -82,7 +108,7 @@
                         Batal
                     </a>
                     <button type="submit" class="bg-emerald-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-emerald-700 shadow-lg hover:shadow-emerald-500/30 transition transform hover:-translate-y-1">
-                        Simpan & Unduh Bukti
+                        Simpan & Selesai
                     </button>
                 </div>
             </form>

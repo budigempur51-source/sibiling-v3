@@ -41,7 +41,8 @@
                     <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-gray-100 pt-4">
                         <div>
                             <p class="text-xs text-gray-500 uppercase font-bold">Program Studi</p>
-                            <p class="font-semibold text-gray-800">{{ $mahasiswa->prodi->nama_prodi ?? $mahasiswa->id_prodi }}</p>
+                            {{-- FIX: Menggunakan nm_prodi sesuai database --}}
+                            <p class="font-semibold text-gray-800">{{ $mahasiswa->prodi->nm_prodi ?? $mahasiswa->id_prodi }}</p>
                         </div>
                         <div>
                             <p class="text-xs text-gray-500 uppercase font-bold">Angkatan</p>
@@ -50,18 +51,20 @@
                         <div>
                             <p class="text-xs text-gray-500 uppercase font-bold">Dosen Wali (PA)</p>
                             <div class="font-semibold text-indigo-700">
-                                {{-- PERBAIKAN: Cek apakah relasi ketemu --}}
                                 @if($mahasiswa->dosenWali)
                                     {{ $mahasiswa->dosenWali->nm_dos }} 
                                     <br>
                                     <span class="text-xs text-gray-500 font-normal">
-                                        NIDN: {{ $mahasiswa->dosenWali->nidn ?? '-' }} | Email: {{ $mahasiswa->dosenWali->email_dos }}
+                                        NIDN: {{ $mahasiswa->dosenWali->nidn ?? '-' }}
                                     </span>
                                 @else
-                                    <span class="text-red-500 italic">
-                                        Data Dosen Tidak Ditemukan <br> 
-                                        (ID Terdaftar: {{ $mahasiswa->id_dosen_wali ?? '-' }})
-                                    </span>
+                                    <div class="text-red-500 text-sm italic mt-1">
+                                        <span class="font-bold">Data Tidak Ditemukan</span>
+                                        <br>
+                                        <span class="text-xs text-gray-400">
+                                            Reff ID: {{ $mahasiswa->id_dosen_wali ?? '(Kosong)' }}
+                                        </span>
+                                    </div>
                                 @endif
                             </div>
                         </div>
@@ -85,7 +88,7 @@
                         </div>
                         <div class="grid grid-cols-3 gap-2">
                             <span class="text-gray-500">Tanggal Lahir</span>
-                            <span class="col-span-2 font-medium text-gray-900">{{ $mahasiswa->tgl_lahir ? $mahasiswa->tgl_lahir->format('d F Y') : '-' }}</span>
+                            <span class="col-span-2 font-medium text-gray-900">{{ $mahasiswa->tgl_lahir ? date('d F Y', strtotime($mahasiswa->tgl_lahir)) : '-' }}</span>
                         </div>
                         <div class="grid grid-cols-3 gap-2">
                             <span class="text-gray-500">Jenis Kelamin</span>
@@ -153,7 +156,7 @@
                         </div>
                         <div class="grid grid-cols-3 gap-2">
                             <span class="text-gray-500">Tanggal Masuk</span>
-                            <span class="col-span-2 font-medium text-gray-900">{{ $mahasiswa->tgl_masuk_kuliah ? $mahasiswa->tgl_masuk_kuliah->format('d M Y') : '-' }}</span>
+                            <span class="col-span-2 font-medium text-gray-900">{{ $mahasiswa->tgl_masuk_kuliah ? date('d M Y', strtotime($mahasiswa->tgl_masuk_kuliah)) : '-' }}</span>
                         </div>
                         <div class="grid grid-cols-3 gap-2">
                             <span class="text-gray-500">Semester Masuk</span>
@@ -222,7 +225,7 @@
                     </div>
                 </div>
             </div>
-
         </div>
+
     </div>
 </x-app-layout>

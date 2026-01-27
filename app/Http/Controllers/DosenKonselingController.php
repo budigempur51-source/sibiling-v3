@@ -8,6 +8,7 @@ use App\Models\Konseling;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Carbon\Carbon; // Pastikan Carbon diimport
 
 class DosenKonselingController extends Controller
 {
@@ -17,7 +18,7 @@ class DosenKonselingController extends Controller
         $pengajuanBaru = Konseling::where('status_konseling', 'Diajukan')->count();
         
         $jadwalMendatang = JadwalKonseling::where('status_sesi', 'dijadwalkan')
-                                         ->where('id_dosen_konseling', $user->email) // <-- Sudah benar
+                                         ->where('id_dosen_konseling', $user->email)
                                          ->where('tgl_sesi', '>=', now()->toDateString())
                                          ->count();
 
@@ -61,13 +62,38 @@ class DosenKonselingController extends Controller
     }
 
     public function storeJadwal(Request $request, $id_konseling){
-        $request->validate(['tgl_sesi' => 'required|date|after_or_equal:today','waktu_mulai' => 'required|date_format:H:i','waktu_selesai' => 'required|date_format:H:i|after:waktu_mulai','lokasi' => 'required|string|max:255','jenis_sesi' => 'required|string|in:online,offline',]);
+        $request->validate([
+            'tgl_sesi' => 'required|date|after_or_equal:today',
+            'waktu_mulai' => [
+                'required',
+                'date_format:H:i',
+                function ($attribute, $value, $fail) use ($request) {
+                    // Paksa timezone ke Asia/Jakarta untuk perbandingan yang akurat
+                    $now = Carbon::now('Asia/Jakarta');
+                    $inputDate = $request->tgl_sesi;
+                    
+                    if ($inputDate == $now->toDateString()) {
+                        if ($value < $now->format('H:i')) {
+                            $fail('Waktu mulai tidak boleh sebelum jam sekarang (' . $now->format('H:i') . ' WIB).');
+                        }
+                    }
+                },
+            ],
+            'waktu_selesai' => 'required|date_format:H:i|after:waktu_mulai',
+            'lokasi' => 'required|string|max:255',
+            'jenis_sesi' => 'required|string|in:online,offline',
+        ], [
+            'tgl_sesi.after_or_equal' => 'Tanggal sesi konseling minimal adalah hari ini.',
+            'waktu_mulai.required' => 'Waktu mulai wajib diisi.',
+            'waktu_selesai.after' => 'Waktu selesai harus setelah waktu mulai.',
+        ]);
+
         try {
             $konseling = Konseling::findOrFail($id_konseling);
 
             JadwalKonseling::create([
                 'id_konseling' => $konseling->id_konseling,
-                'id_dosen_konseling' => Auth::user()->email, // <-- Sudah benar
+                'id_dosen_konseling' => Auth::user()->email,
                 'tgl_sesi' => $request->tgl_sesi,
                 'waktu_mulai' => $request->waktu_mulai,
                 'waktu_selesai' => $request->waktu_selesai,
@@ -76,7 +102,8 @@ class DosenKonselingController extends Controller
                 'status_sesi' => 'dijadwalkan',
             ]);
 
-            $konseling->status_konseling = 'Aktif'; $konseling->save();
+            $konseling->status_konseling = 'Aktif'; 
+            $konseling->save();
             return redirect()->route('dosen-konseling.jadwal.index')->with('status', 'jadwal-created');
         } catch (\Exception $e) {
             Log::error('Gagal menyimpan jadwal konseling: ' . $e->getMessage());
@@ -85,7 +112,7 @@ class DosenKonselingController extends Controller
     }
 
     public function daftarJadwal(){
-        $jadwals = JadwalKonseling::where('id_dosen_konseling', Auth::user()->email) // <-- Sudah benar
+        $jadwals = JadwalKonseling::where('id_dosen_konseling', Auth::user()->email)
                                  ->with('konseling.mahasiswa')
                                  ->orderBy('tgl_sesi', 'desc')->orderBy('waktu_mulai', 'asc')
                                  ->paginate(15);
@@ -94,7 +121,7 @@ class DosenKonselingController extends Controller
 
     public function daftarKasusAktif()
     {
-        $kasusAktif = JadwalKonseling::where('id_dosen_konseling', Auth::user()->email) // <-- Sudah benar
+        $kasusAktif = JadwalKonseling::where('id_dosen_konseling', Auth::user()->email)
                                 ->whereHas('konseling', function($q){
                                     $q->whereIn('status_konseling', ['Aktif', 'Selesai']);
                                 })
@@ -107,7 +134,7 @@ class DosenKonselingController extends Controller
     public function createHasil($id_jadwal)
     {
         $jadwal = JadwalKonseling::with('konseling.mahasiswa', 'hasil')
-                               ->where('id_dosen_konseling', Auth::user()->email) // <-- Sudah benar
+                               ->where('id_dosen_konseling', Auth::user()->email)
                                ->findOrFail($id_jadwal);
         
         if ($jadwal->hasil) {
@@ -139,7 +166,7 @@ class DosenKonselingController extends Controller
     public function showHasil($id_hasil)
     {
         $hasil = HasilKonseling::with('jadwal.konseling.mahasiswa')->findOrFail($id_hasil);
-        if ($hasil->jadwal->id_dosen_konseling !== Auth::user()->email) { // <-- Sudah benar
+        if ($hasil->jadwal->id_dosen_konseling !== Auth::user()->email) { 
             abort(403, 'Anda tidak memiliki akses untuk melihat hasil ini.');
         }
         return view('dosen-konseling.kasus.show', compact('hasil'));

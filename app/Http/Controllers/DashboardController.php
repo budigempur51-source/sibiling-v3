@@ -36,11 +36,15 @@ class DashboardController extends Controller
         // 3. Role Mahasiswa
         if ($user->hasRole('mahasiswa')) {
             $konselingTerakhir = null;
+            
             if ($user->mahasiswa) {
+                // UPDATE LOGIC: Pastikan ambil yang paling baru berdasarkan ID (auto increment) atau Tanggal
+                // Gunakan id_konseling desc untuk jaminan urutan data terakhir yang diinput
                 $konselingTerakhir = Konseling::where('nim_mahasiswa', $user->mahasiswa->nim)
-                                            ->latest('tgl_pengajuan')
-                                            ->first();
+                                                ->orderBy('id_konseling', 'desc') // Lebih akurat daripada tanggal jika tanggal sama
+                                                ->first();
             }
+            
             return view('mahasiswa.dashboard', compact('konselingTerakhir'));
         }
 
@@ -68,9 +72,9 @@ class DashboardController extends Controller
             if ($dosen) {
                 $dosenId = $dosen->id_dosen ?? $dosen->id;
                 $data['jadwalHariIni'] = JadwalKonseling::whereDate('tgl_sesi', Carbon::today())
-                                            ->where('id_dosen_konseling', $dosenId)
-                                            ->whereDoesntHave('hasilKonseling')
-                                            ->count();
+                                                        ->where('id_dosen_konseling', $dosenId)
+                                                        ->whereDoesntHave('hasilKonseling')
+                                                        ->count();
             }
         }
 
@@ -83,17 +87,17 @@ class DashboardController extends Controller
 
         $data['totalCurhat'] = KonselingDosen::where('email_dosen', $user->email)->count();
         $data['dalamProses'] = KonselingDosen::where('email_dosen', $user->email)
-                        ->whereIn('status_konseling', ['Menunggu Verifikasi', 'Dijadwalkan'])
-                        ->count();     
+                                ->whereIn('status_konseling', ['Menunggu Verifikasi', 'Dijadwalkan'])
+                                ->count();     
         $data['selesai'] = KonselingDosen::where('email_dosen', $user->email)
-                        ->where('status_konseling', 'Selesai')
-                        ->count();
+                                ->where('status_konseling', 'Selesai')
+                                ->count();
         $data['jadwalTerdekat'] = KonselingDosen::where('email_dosen', $user->email)
-                        ->where('status_konseling', 'Dijadwalkan')
-                        ->whereNotNull('jadwal_konseling')
-                        ->where('jadwal_konseling', '>=', now())
-                        ->orderBy('jadwal_konseling', 'asc')
-                        ->first();
+                                ->where('status_konseling', 'Dijadwalkan')
+                                ->whereNotNull('jadwal_konseling')
+                                ->where('jadwal_konseling', '>=', now())
+                                ->orderBy('jadwal_konseling', 'asc')
+                                ->first();
 
         // --- TAMBAHAN DATA PUBLIC (LANDASAN & TENTANG KAMI) ---
         // Data ini kita inject agar view dashboard bisa merender section bawah

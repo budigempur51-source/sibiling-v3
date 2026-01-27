@@ -80,24 +80,34 @@ Route::middleware(['auth', 'verified'])->prefix('dosen')->name('dosen.')->group(
 
 // ================== DOSEN KONSELING ROUTES ==================
 Route::middleware(['auth', 'verified', 'role:dosen_konseling'])->prefix('dosen-konseling')->name('dosen-konseling.')->group(function () {
+    
+    // --- FITUR PENGAJUAN (Verifikasi) ---
     Route::get('/pengajuan', [PengajuanController::class, 'index'])->name('pengajuan.index');
     Route::get('/pengajuan/{pengajuan}', [PengajuanController::class, 'show'])->name('pengajuan.show');
     Route::put('/pengajuan/{pengajuan}/status', [PengajuanController::class, 'updateStatus'])->name('pengajuan.updateStatus');
+    // Download Survei dari Menu Pengajuan
+    Route::get('/pengajuan/{pengajuan}/download-survei', [PengajuanController::class, 'downloadSurvei'])->name('pengajuan.downloadSurvei');
 
+    // --- FITUR JADWAL ---
     Route::get('/jadwal', [JadwalController::class, 'index'])->name('jadwal.index');
     Route::get('/jadwal/create/{pengajuan}', [JadwalController::class, 'create'])->name('jadwal.create');
     Route::post('/jadwal', [JadwalController::class, 'store'])->name('jadwal.store');
     
-    // --- UPDATE FITUR: EDIT JADWAL ---
+    // Update Jadwal
     Route::get('/jadwal/{jadwal}/edit', [JadwalController::class, 'edit'])->name('jadwal.edit');
     Route::put('/jadwal/{jadwal}', [JadwalController::class, 'update'])->name('jadwal.update');
-    // ---------------------------------
 
+    // Proses Sesi (Mulai & Input Hasil)
     Route::get('/jadwal/{jadwal}/mulai-sesi', [JadwalController::class, 'mulaiSesi'])->name('jadwal.mulaiSesi');
     Route::post('/jadwal/{jadwal}/simpan-sesi', [JadwalController::class, 'simpanSesi'])->name('jadwal.simpanSesi');
 
+    // --- FITUR KASUS (Riwayat) ---
     Route::get('/kasus', [KasusController::class, 'index'])->name('kasus.index');
     Route::get('/kasus/{konseling}', [KasusController::class, 'show'])->name('kasus.show');
+    
+    // [FIX] ROUTE DOWNLOAD SURVEI (DARI MENU KASUS)
+    Route::get('/kasus/{konseling}/download-survei', [KasusController::class, 'downloadSurvei'])
+        ->name('kasus.downloadSurvei');
 });
 
 // ================== DOSEN PEMBIMBING ROUTES ==================
@@ -113,6 +123,14 @@ Route::middleware(['auth', 'verified', 'role:dosen_pembimbing'])->prefix('dosen-
 
 // ================== MAHASISWA ROUTES ==================
 Route::middleware(['auth', 'verified', 'role:mahasiswa'])->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
+    
+    // --- FIX ERROR 405 (Method Not Allowed) ---
+    // Jika ada yang akses /mahasiswa/pengajuan via GET, redirect ke halaman create
+    Route::get('/pengajuan', function() {
+        return redirect()->route('mahasiswa.pengajuan.create');
+    });
+    // ------------------------------------------
+
     Route::get('/pengajuan/create', [MahasiswaPengajuanController::class, 'create'])->name('pengajuan.create');
     Route::post('/pengajuan', [MahasiswaPengajuanController::class, 'store'])->name('pengajuan.store');
     Route::get('/pengajuan/{konseling}/lengkapi', [MahasiswaPengajuanController::class, 'lengkapi'])->name('pengajuan.lengkapi');
@@ -127,7 +145,5 @@ Route::middleware(['auth', 'verified', 'role:mahasiswa'])->prefix('mahasiswa')->
     Route::post('/konseling/{konseling}/survei', [SurveiController::class, 'store'])->name('survei.store');
     Route::get('/konseling/{konseling}/survei/download', [SurveiController::class, 'download'])->name('survei.download');
 });
-
-
 
 require __DIR__.'/auth.php';

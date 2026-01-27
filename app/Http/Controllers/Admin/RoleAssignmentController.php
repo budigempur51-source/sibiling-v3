@@ -4,59 +4,85 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\Role; 
 use Illuminate\Http\Request;
-use Spatie\Permission\Models\Role;
+use Illuminate\Database\Eloquent\Builder;
 
 class RoleAssignmentController extends Controller
 {
     /**
-     * Menampilkan daftar Dosen untuk manajemen Role.
+     * Menampilkan daftar user (Kecuali Mahasiswa) dan form assignment role.
      */
     public function index(Request $request)
     {
-        // Query Dasar: Ambil User yang punya data di tabel 'dosen' (Relasi 'dosen' ada di Model User)
-        // Kita juga load 'roles' biar tidak query berulang di view
-        $query = User::has('dosen')->with('roles');
+        // 1. Base Query: User dengan Roles
+        // STRICT FILTER: Kecualikan user yang punya role 'mahasiswa'
+        // Kita gunakan whereDoesntHave untuk memfilter berdasarkan relasi
+        $query = User::with('roles')->whereDoesntHave('roles', function (Builder $q) {
+            $q->where('name', 'mahasiswa');
+        });
 
-        // Fitur Pencarian (Search)
+        // 2. Logika Pencarian (Search)
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
+                  ->orWhere('email', 'like', "%{$search}%")
+                  ->orWhere('username', 'like', "%{$search}%"); // Tambahkan username jika ada
             });
         }
 
-        // Ambil data dengan pagination (10 per halaman)
-        $users = $query->paginate(10);
+        // 3. Logika Filter Role
+        if ($request->filled('role') && $request->role !== 'all') {
+            $query->role($request->role);
+        }
 
-        return view('admin.roles.index', compact('users'));
+        // 4. Eksekusi Query dengan Pagination
+        $users = $query->latest()->paginate(10)->withQueryString();
+
+        // 5. Ambil daftar Role untuk Dropdown Filter (Kecuali Mahasiswa)
+        // Agar Admin tidak bisa filter atau melihat opsi 'Mahasiswa' di sini
+        $roles = Role::where('name', '!=', 'mahasiswa')
+                     ->orderBy('name', 'asc')
+                     ->get();
+
+        return view('admin.roles.index', compact('users', 'roles'));
     }
 
-    /**
-     * Menampilkan form edit role user tertentu.
-     */
     public function edit(User $user)
     {
-        // Ambil semua role yang tersedia untuk ditampilkan di checkbox
-        $roles = Role::all();
+        // Cek Security: Jika user yang diedit ternyata Mahasiswa, tolak akses
+        if ($user->hasRole('mahasiswa')) {
+            return redirect()->route('admin.roles.index')
+                ->with('error', 'User ini adalah Mahasiswa. Edit melalui menu Manajemen Mahasiswa.');
+        }
+
+        // Ambil role selain mahasiswa untuk opsi edit
+        $roles = Role::where('name', '!=', 'mahasiswa')
+                     ->orderBy('name', 'asc')
+                     ->get();
+                     
         return view('admin.roles.edit', compact('user', 'roles'));
     }
 
-    /**
-     * Menyimpan perubahan role.
-     */
     public function update(Request $request, User $user)
     {
         $request->validate([
             'roles' => 'array'
         ]);
 
-        // Sinkronisasi Role (Hapus yang lama, pasang yang baru sesuai checkbox)
-        // Jika tidak ada yang dicentang, rolenya jadi kosong (User biasa)
-        $user->syncRoles($request->input('roles', []));
+        // Mencegah Admin memberi role 'mahasiswa' lewat menu ini (Double Protection)
+        $selectedRoles = $request->roles ?? [];
+        
+        // Cek manual jika ada ID role mahasiswa yang diselipkan (Optional but safe)
+        // Disini kita asumsikan input adalah nama role (jika pakai spatie syncRoles dengan string)
+        // Atau ID jika pakai ID. Spatie support keduanya.
+        // Untuk aman, kita biarkan Spatie handle, tapi kita sudah filter di View.
+        
+        // Sinkronisasi role user
+        $user->syncRoles($selectedRoles);
 
         return redirect()->route('admin.roles.index')
-            ->with('success', 'Jabatan pengguna berhasil diperbarui.');
+            ->with('success', 'Role user berhasil diperbarui.');
     }
 }

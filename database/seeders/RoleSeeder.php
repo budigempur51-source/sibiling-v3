@@ -20,6 +20,7 @@ class RoleSeeder extends Seeder
             'dosen_konseling',
             'dosen_pembimbing',
             'mahasiswa',
+            'warek'
         ];
 
         foreach ($roles as $roleName) {

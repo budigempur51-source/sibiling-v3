@@ -14,15 +14,14 @@
                     </h3>
                     <p class="text-md font-semibold text-indigo-600 mb-4">{{ $pengajuan->mahasiswa->user->name }} (NIM: {{ $pengajuan->nim_mahasiswa }})</p>
 
-                    <form action="{{ route('dosen-konseling.jadwal.store') }}" method="POST" x-data="{ metode: 'Offline' }">
+                    <form action="{{ route('dosen-konseling.jadwal.store') }}" method="POST">
                         @csrf
-                        {{-- Hidden input untuk mengirim ID konseling yang akan dijadwalkan --}}
                         <input type="hidden" name="id_konseling" value="{{ $pengajuan->id_konseling }}">
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
                                 <x-input-label for="tanggal_konseling" :value="__('Tanggal Konseling')" />
-                                <x-text-input id="tanggal_konseling" class="block mt-1 w-full" type="date" name="tanggal_konseling" :value="old('tanggal_konseling')" required />
+                                <x-text-input id="tanggal_konseling" class="block mt-1 w-full" type="date" name="tanggal_konseling" :value="old('tanggal_konseling')" min="{{ date('Y-m-d') }}" required />
                                 <x-input-error :messages="$errors->get('tanggal_konseling')" class="mt-2" />
                             </div>
 
@@ -40,17 +39,18 @@
                             
                             <div>
                                 <x-input-label for="metode_konseling" :value="__('Metode Konseling')" />
-                                <select id="metode_konseling" name="metode_konseling" x-model="metode" class="block mt-1 w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
-                                    <option value="Offline">Offline (Tatap Muka)</option>
-                                    <option value="Online">Online</option>
+                                <select id="metode_konseling" name="metode_konseling" class="block mt-1 w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">
+                                    <option value="Offline" {{ old('metode_konseling') == 'Offline' ? 'selected' : '' }}>Offline (Tatap Muka)</option>
+                                    <option value="Online" {{ old('metode_konseling') == 'Online' ? 'selected' : '' }}>Online</option>
                                 </select>
                                 <x-input-error :messages="$errors->get('metode_konseling')" class="mt-2" />
                             </div>
                         </div>
                         
-                        <div class="mt-6" x-show="metode === 'Offline'" x-transition>
-                            <x-input-label for="lokasi" :value="__('Lokasi/Ruangan (Wajib diisi jika Offline)')" />
-                            <x-text-input id="lokasi" class="block mt-1 w-full" type="text" name="lokasi" :value="old('lokasi')" placeholder="Contoh: Ruang Konseling Gedung A" />
+                        <div class="mt-6">
+                            <x-input-label for="lokasi" :value="__('Lokasi / Link Meeting')" />
+                            <x-text-input id="lokasi" class="block mt-1 w-full" type="text" name="lokasi" :value="old('lokasi')" placeholder="Contoh: Ruang Konseling / Link Zoom" required />
+                            <p class="text-xs text-gray-500 mt-1">* Wajib diisi baik untuk Offline maupun Online.</p>
                             <x-input-error :messages="$errors->get('lokasi')" class="mt-2" />
                         </div>
 

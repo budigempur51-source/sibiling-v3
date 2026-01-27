@@ -76,7 +76,7 @@
 
                             <div>
                                 <x-input-label for="prodi_mahasiswa" :value="__('Program Studi')" />
-                                <x-text-input id="prodi_mahasiswa" class="block mt-1 w-full bg-gray-100 dark:bg-gray-700" type="text" value="{{ $mahasiswa->prodi->nama_prodi ?? 'Prodi Tidak Ditemukan' }}" readonly />
+                                <x-text-input id="prodi_mahasiswa" class="block mt-1 w-full bg-gray-100 dark:bg-gray-700" type="text" value="{{ $mahasiswa->prodi->nm_prodi ?? 'Prodi Tidak Ditemukan' }}" readonly />
                             </div>
 
                             <div>

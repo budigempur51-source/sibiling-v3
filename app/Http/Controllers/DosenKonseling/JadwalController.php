@@ -12,16 +12,10 @@ use Carbon\Carbon;
 
 class JadwalController extends Controller
 {
-    /**
-     * Menampilkan daftar jadwal yang dimiliki Dosen Konseling.
-     */
     public function index()
     {
         $dosen = Auth::user()->dosen;
-        
-        if (!$dosen) {
-            abort(403, 'Profil Dosen tidak ditemukan.');
-        }
+        if (!$dosen) abort(403, 'Profil Dosen tidak ditemukan.');
 
         $dosenId = $dosen->id_dosen ?? $dosen->id;
 
@@ -39,9 +33,8 @@ class JadwalController extends Controller
     {
         if (!in_array($pengajuan->status_konseling, ['Disetujui', 'Butuh Sesi Lanjutan'])) {
             return redirect()->route('dosen-konseling.pengajuan.index')
-                             ->with('error', 'Jadwal hanya bisa dibuat untuk kasus yang disetujui atau butuh sesi lanjutan.');
+                             ->with('error', 'Jadwal hanya bisa dibuat untuk kasus yang disetujui.');
         }
-
         return view('dosen-konseling.jadwal.create', compact('pengajuan'));
     }
 
@@ -49,39 +42,45 @@ class JadwalController extends Controller
     {
         $request->validate([
             'id_konseling' => 'required|exists:konseling,id_konseling',
-            'tanggal_konseling' => 'required|date',
-            'waktu_mulai' => 'required',
+            'tanggal_konseling' => 'required|date|after_or_equal:today',
+            'waktu_mulai' => [
+                'required',
+                function ($attribute, $value, $fail) use ($request) {
+                    $now = Carbon::now('Asia/Jakarta');
+                    if ($request->tanggal_konseling == $now->toDateString()) {
+                        if ($value < $now->format('H:i')) {
+                            $fail('Waktu mulai tidak boleh sebelum jam sekarang.');
+                        }
+                    }
+                },
+            ],
             'waktu_selesai' => 'required|after:waktu_mulai',
             'metode_konseling' => 'required|string|in:Online,Offline',
-            'lokasi' => 'nullable|string', 
+            'lokasi' => 'required|string|max:255', 
+        ], [
+            'tanggal_konseling.after_or_equal' => 'Tanggal minimal adalah hari ini.',
         ]);
 
         try {
             $dosen = Auth::user()->dosen;
             $dosenId = $dosen->id_dosen ?? $dosen->id;
 
-            $waktu_mulai = Carbon::parse($request->waktu_mulai)->format('H:i:s');
-            $waktu_selesai = Carbon::parse($request->waktu_selesai)->format('H:i:s');
-
             JadwalKonseling::create([
                 'id_konseling' => $request->id_konseling,
                 'id_dosen_konseling' => $dosenId,
                 'tgl_sesi' => $request->tanggal_konseling,
-                'waktu_mulai' => $waktu_mulai,
-                'waktu_selesai' => $waktu_selesai,
+                'waktu_mulai' => Carbon::parse($request->waktu_mulai)->format('H:i:s'),
+                'waktu_selesai' => Carbon::parse($request->waktu_selesai)->format('H:i:s'),
                 'metode_konseling' => $request->metode_konseling,
                 'lokasi' => $request->lokasi,
             ]);
 
             $konseling = Konseling::find($request->id_konseling);
-            $konseling->status_konseling = 'Terjadwal';
-            $konseling->save();
+            $konseling->update(['status_konseling' => 'Terjadwal']);
 
-            return redirect()->route('dosen-konseling.jadwal.index')
-                             ->with('success', 'Jadwal konseling berhasil dibuat.');
-
+            return redirect()->route('dosen-konseling.jadwal.index')->with('success', 'Jadwal berhasil dibuat.');
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal menyimpan jadwal: ' . $e->getMessage())->withInput();
+            return back()->with('error', 'Gagal: ' . $e->getMessage())->withInput();
         }
     }
 
@@ -89,48 +88,44 @@ class JadwalController extends Controller
     {
          $dosen = Auth::user()->dosen;
          $dosenId = $dosen->id_dosen ?? $dosen->id;
-
-         if ($jadwal->id_dosen_konseling != $dosenId) {
-             abort(403, 'Anda tidak memiliki akses ke jadwal ini.');
-         }
+         if ($jadwal->id_dosen_konseling != $dosenId) abort(403);
  
          return view('dosen-konseling.jadwal.edit', compact('jadwal'));
     }
 
     public function update(Request $request, JadwalKonseling $jadwal)
     {
-        $dosen = Auth::user()->dosen;
-        $dosenId = $dosen->id_dosen ?? $dosen->id;
-
-        if ($jadwal->id_dosen_konseling != $dosenId) {
-            abort(403);
-        }
-
         $request->validate([
-            'tanggal_konseling' => 'required|date',
-            'waktu_mulai' => 'required',
+            'tanggal_konseling' => 'required|date|after_or_equal:today',
+            'waktu_mulai' => [
+                'required',
+                function ($attribute, $value, $fail) use ($request) {
+                    $now = Carbon::now('Asia/Jakarta');
+                    if ($request->tanggal_konseling == $now->toDateString()) {
+                        if ($value < $now->format('H:i')) {
+                            $fail('Waktu mulai tidak boleh sebelum jam sekarang.');
+                        }
+                    }
+                },
+            ],
             'waktu_selesai' => 'required|after:waktu_mulai',
             'metode_konseling' => 'required|string|in:Online,Offline',
-            'lokasi' => 'nullable|string',
+            'lokasi' => 'required|string|max:255',
+        ], [
+            'tanggal_konseling.after_or_equal' => 'Tanggal minimal adalah hari ini.',
         ]);
 
         try {
-            $waktu_mulai = Carbon::parse($request->waktu_mulai)->format('H:i:s');
-            $waktu_selesai = Carbon::parse($request->waktu_selesai)->format('H:i:s');
-
             $jadwal->update([
                 'tgl_sesi' => $request->tanggal_konseling,
-                'waktu_mulai' => $waktu_mulai,
-                'waktu_selesai' => $waktu_selesai,
+                'waktu_mulai' => Carbon::parse($request->waktu_mulai)->format('H:i:s'),
+                'waktu_selesai' => Carbon::parse($request->waktu_selesai)->format('H:i:s'),
                 'metode_konseling' => $request->metode_konseling,
                 'lokasi' => $request->lokasi,
             ]);
-
-            return redirect()->route('dosen-konseling.jadwal.index')
-                             ->with('success', 'Jadwal berhasil diperbarui.');
-                             
+            return redirect()->route('dosen-konseling.jadwal.index')->with('success', 'Jadwal diperbarui.');
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal update jadwal: ' . $e->getMessage())->withInput();
+            return back()->with('error', 'Gagal: ' . $e->getMessage())->withInput();
         }
     }
 
@@ -140,7 +135,6 @@ class JadwalController extends Controller
         return view('dosen-konseling.jadwal.mulai-sesi', compact('jadwal'));
     }
 
-    // ========== FITUR SIMPAN SESI (FINAL FIX) ==========
     public function simpanSesi(Request $request, JadwalKonseling $jadwal)
     {
         $request->validate([
@@ -150,35 +144,14 @@ class JadwalController extends Controller
         ]);
 
         try {
-            // FIX: Mapping input form ke kolom database yang valid
-            // Tabel 'hasil_konseling' tidak punya kolom 'tgl_konseling' (pakai timestamps)
-            // Tabel 'hasil_konseling' tidak punya kolom 'hasil_konseling', tapi 'diagnosis'
-            
             HasilKonseling::updateOrCreate(
                 ['id_jadwal' => $jadwal->id_jadwal],
-                [
-                    // 'tgl_konseling' => Carbon::now(), // HAPUS INI (Kolom tidak ada di DB)
-                    // 'hasil_konseling' => $request->hasil_konseling, // HAPUS INI (Kolom tidak ada di DB)
-                    
-                    'diagnosis' => $request->hasil_konseling, // GUNAKAN INI (Mapping ke kolom 'diagnosis')
-                    'rekomendasi' => $request->rekomendasi,
-                    
-                    // Kolom lain jika diperlukan defaultnya:
-                    // 'prognosis' => '-', 
-                    // 'evaluasi' => '-',
-                ]
+                ['diagnosis' => $request->hasil_konseling, 'rekomendasi' => $request->rekomendasi]
             );
-
-            // Update Status Utama Konseling
-            $konseling = $jadwal->konseling;
-            $konseling->status_konseling = $request->status_akhir;
-            $konseling->save();
-
-            return redirect()->route('dosen-konseling.kasus.index')
-                             ->with('success', 'Hasil sesi konseling berhasil disimpan dan status diperbarui.');
-
+            $jadwal->konseling->update(['status_konseling' => $request->status_akhir]);
+            return redirect()->route('dosen-konseling.kasus.index')->with('success', 'Sesi disimpan.');
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal menyimpan sesi: ' . $e->getMessage())->withInput();
+            return back()->with('error', 'Gagal: ' . $e->getMessage())->withInput();
         }
     }
 }
